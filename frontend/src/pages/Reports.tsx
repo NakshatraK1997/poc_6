@@ -86,6 +86,7 @@ export function ReportView({ caseId, reportId, caseStatus, simple }: { caseId: s
   const finalize = useFinalizeReport(caseId, reportId);
   const download = useDownloadReport(reportId);
   const review = useReviewStatus(caseId);
+  const hasPending = !!review.data && Object.values(review.data.pending).some((n) => n > 0); // the server refuses approval while proposals are undecided
   const approve = useApproveReport(caseId, reportId);
   const [approver, setApprover] = useState("");
   const [comment, setComment] = useState("");
@@ -114,8 +115,8 @@ export function ReportView({ caseId, reportId, caseStatus, simple }: { caseId: s
           <TextField label="Approver name" required maxLength={120} value={approver} onChange={(e) => setApprover(e.target.value)} />
           <TextArea label="Comment (optional)" maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} />
           <MutationError error={approve.error} onReload={() => approve.reset()} />
-          <Button type="submit" loading={approve.isPending} disabled={!approver.trim() || review.data?.can_generate_report === false}>Approve report</Button>
-          {review.data?.can_generate_report === false && <p className="text-xs text-amber-700">Decide the pending AI proposals (step 3) before approving.</p>}
+          <Button type="submit" loading={approve.isPending} disabled={!approver.trim() || hasPending}>Approve report</Button>
+          {hasPending && <p className="text-xs text-amber-700">Decide the pending AI proposals (step 3) before approving.</p>}
         </form>
       )}
       {ready && r.status !== "final" && review.data?.can_deliver_to_client !== true && (

@@ -80,12 +80,11 @@ class Deck:
         bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.5), Inches(1.1), Inches(12.33), Emu(22000))
         bar.fill.solid(), bar.line.fill.background()
         bar.fill.fore_color.rgb = TEAL
-        tag = self.text(s, Inches(11.0), Inches(0.35), Inches(1.9), Inches(0.4), self.ctx.tag, 12, True, RED, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
-        tag.line.color.rgb = RED
+        # The DRAFT / APPROVED status is shown on the title slide only, not on every slide.
         if subtitle:
             self.text(s, Inches(0.5), Inches(1.18), Inches(12.3), Inches(0.5), subtitle, 12, False, GREY)
         n = len(self.prs.slides)
-        self.text(s, Inches(0.5), Inches(7.05), Inches(11.5), Inches(0.3), f"{self.ctx.status_line}  |  Figures are stored results of the deterministic financial engine", 9, False, GREY)
+        self.text(s, Inches(0.5), Inches(7.05), Inches(11.5), Inches(0.3), "Figures are stored results of the deterministic financial engine", 9, False, GREY)
         self.text(s, Inches(12.2), Inches(7.05), Inches(0.7), Inches(0.3), str(n), 9, False, GREY, PP_ALIGN.RIGHT)
         return s
 
@@ -165,6 +164,8 @@ class Deck:
         band = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, W, Inches(7.5))
         band.fill.solid(), band.line.fill.background()
         band.fill.fore_color.rgb = NAVY
+        tag = self.text(s, Inches(0.8), Inches(1.4), Inches(2.2), Inches(0.5), ctx.tag, 16, True, RGBColor(0xFF, 0xC0, 0x00), PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
+        tag.line.color.rgb = RGBColor(0xFF, 0xC0, 0x00)
         self.text(s, Inches(0.8), Inches(2.2), Inches(11.5), Inches(1.4), case.title, 38, True, WHITE, anchor=MSO_ANCHOR.MIDDLE)
         self.text(s, Inches(0.8), Inches(3.7), Inches(11.5), Inches(0.5), "AI business case" + (f" for {case.company_name}" if case.company_name else ""), 20, False, WHITE)
         self.text(s, Inches(0.8), Inches(4.3), Inches(11.5), Inches(0.5), f"{ctx.currency} | {case.horizon_months}-month horizon | {ctx.status_line}", 14, False, WHITE)

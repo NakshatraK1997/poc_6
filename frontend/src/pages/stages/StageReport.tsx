@@ -23,7 +23,6 @@ export function StageReport({ c, readOnly }: { c: CaseDetail; readOnly: boolean 
   const blocked = !analysis.data ? "Calculate the financial results first (step 4)."
     : analysis.data.stale ? "The case changed. Recalculate the financial results (step 4) first."
     : analysis.data.analysis_scope !== "combined" ? "The results need both costs and benefits."
-    : review.data && !review.data.can_generate_report ? "Some AI proposals still need a decision (step 3)."
     : active ? "A report is being generated." : null;
   if (list.isLoading) return <LoadingBlock text="Loading reports…" />;
   if (list.isError) return <ErrorState error={list.error} onRetry={() => list.refetch()} title="Could not load reports" />;

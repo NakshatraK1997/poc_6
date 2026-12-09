@@ -295,6 +295,12 @@ describe("Stage 5: business case report", () => {
     await waitFor(() => expect(calls("POST", "/business-cases/c1/reports")).toHaveLength(1));
     expect(bodyOf("POST", "/business-cases/c1/reports")).toMatchObject({ include_narrative: true, formats: ["json", "md", "pptx", "xlsx", "docx"] });
   });
+  it("does not block generation while some proposals are undecided (the report uses accepted items only)", async () => {
+    ready([]);
+    renderAt("/cases/c1/report");
+    expect(await screen.findByRole("button", { name: "Generate report" })).toBeEnabled();
+    expect(screen.queryByText(/still need a decision/)).not.toBeInTheDocument();
+  });
   it("can generate without the AI narrative", async () => {
     ready([]);
     renderAt("/cases/c1/report");

@@ -130,7 +130,7 @@ def review_status(session: Session, case_id: uuid.UUID) -> dict[str, Any]:
                "Approve a draft report to sign it off. The approver name is typed, not verified.")),
     ]
     return {"case_id": case.id, "case_status": case.status, "revision": case.revision, "authority": AUTHORITY, "pending": pending, "stages": stages,
-            "can_generate_report": analysis is not None and not stale and analysis.analysis_scope == "combined" and not items_pending,
+            "can_generate_report": analysis is not None and not stale and analysis.analysis_scope == "combined",  # undecided proposals do not block a draft: the report uses accepted items only
             "can_deliver_to_client": signed is not None, "approval": approval_out(signed),
             "delivery_notice": (f"Report v{final.version_no} is approved by {signed.decided_by}. {UNVERIFIED_NOTE}" if signed else
                                 "Exports are drafts for internal review until a report is approved.")}

@@ -139,6 +139,15 @@ def test_every_money_and_percentage_figure_in_the_deck_comes_from_stored_results
     assert not bad, f"figures on slides that are not in the stored report: {bad[:5]}"
 
 
+def test_deck_shows_the_draft_tag_on_the_title_slide_only(built):
+    slides = list(_deck(built).slides)
+    first = "\n".join(sh.text_frame.text for sh in slides[0].shapes if sh.has_text_frame)
+    assert "DRAFT" in first
+    for n, slide in enumerate(slides[1:], start=2):
+        text = "\n".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
+        assert "DRAFT" not in text and "APPROVED" not in text, f"slide {n} repeats the status tag"
+
+
 def test_deck_is_marked_draft_unapproved_and_cites_its_source(built):
     prs = _deck(built)
     all_text = "\n".join(_texts(prs))
