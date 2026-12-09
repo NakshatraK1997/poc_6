@@ -10,22 +10,19 @@
 | Locked cases | A case in `in_review` or `approved` cannot be edited (existing `case_locked` rule). |
 | Finalising a report | `POST /reports/{id}/finalize` needs a case in status `approved`. |
 
-## What is deliberately NOT available: approval and sign-off
-The API is protected by **one shared key** and `X-Actor` is **free text**. Neither identifies a person, so nobody can be *authorised* to:
-- validate baseline figures as client finance,
-- sign off a business case before client delivery.
+## Interim sign-off: a typed approver name (decision OQ-1, interim model)
+The API is protected by **one shared key** and there is no individual login. The product owner chose the interim model: a person signs off a report by **typing their name**. This is a record, not an authorisation:
+- `POST /api/business-cases/{id}/approvals` takes `{report_id, approver_name, comment?}`. It needs a **draft** report that is current (same case revision and analysis) and no pending AI proposals; otherwise `409 report_not_draft | stale_report | stale_analysis | proposals_pending`. A blank name is `422`.
+- On success it writes an `approvals` row (`status approved`, `decided_by` = the typed name) and sets the report to `final`. The case is **not** locked and its status is not changed.
+- The name is always labelled **not verified**: `identity_verified: false` and the note "Approver name entered by the user; not verified by login." appear in the API, in the review page and in every export.
+- Approved reports show **APPROVED by <name> on <date>** in the PPTX, XLSX and DOCX in place of the DRAFT label. Unapproved reports keep the DRAFT label.
+- `GET /api/business-cases/{id}/review-status` returns the `approval` and `can_deliver_to_client` (true only when the latest final report has an approval). The baseline "client finance validation" row is informational: it is not recorded in this tool.
+- Anyone who can use the API key can approve. Do not treat an approved report as independently authorised.
 
-Therefore:
-- `POST /api/business-cases/{id}/approvals` always answers `403 approval_authority_unavailable` (whatever actor is claimed).
-- There is no endpoint, flag or database path that sets a case to `approved`; `PATCH` accepts only `archived`.
-- `GET /api/approvals/authority` states this, and `GET /api/business-cases/{id}/review-status` returns a read-only checklist (scope, items, baseline validation, analysis, scenarios/risks, report, sign-off). Baseline validation and sign-off are reported as `blocked`.
-- Every PPTX/XLSX is marked **DRAFT - not approved for client delivery**. `can_deliver_to_client` is always `false`.
-- The unused `approvals` table (migration 0005) is untouched.
-
-## What must exist before approval can be enabled (decision OQ-1, product owner)
+## What *verified* approval would need
 1. Individual authentication (Supabase Auth or company SSO): every request carries a verified user id.
 2. A role model: consultant, client finance reviewer, sign-off approver; separation of duties (the author cannot sign off).
 3. An approvals API that checks the verified role server-side and writes `approvals` (requested -> approved/rejected, invalidated by any later edit - already designed in `docs/workflows.md`).
 4. Authorisation tests: a shared-key caller, an unverified `X-Actor`, a wrong role and the author are all refused.
 
-Until then, client finance validation and final sign-off must happen outside the tool, and exports must not be sent to a client.
+Until then, client finance validation happens outside the tool, and an approval is only as trustworthy as the person who typed the name.

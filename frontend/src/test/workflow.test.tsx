@@ -303,17 +303,42 @@ describe("Stage 5: business case report", () => {
     await waitFor(() => expect(calls("POST", "/business-cases/c1/reports")).toHaveLength(1));
     expect(bodyOf("POST", "/business-cases/c1/reports")).toMatchObject({ include_narrative: false });
   });
-  it("offers only the Word, PowerPoint and Excel downloads, a DRAFT label and no finalise or sign-off action", async () => {
+  it("offers only the Word, PowerPoint and Excel downloads, a DRAFT label and no finalise button", async () => {
     ready([REPORT()]);
     renderAt("/cases/c1/report");
     expect(await screen.findByRole("button", { name: /Download PowerPoint/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download Excel/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download Word/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Download (Markdown|JSON)/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Finalis|Approve|Sign off/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Finalis/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Executive summary/)).toBeInTheDocument();
     expect(screen.getAllByText(/DRAFT/).length).toBeGreaterThan(1);
-    expect(screen.getByText(/Final approval and sign-off are not available in this version/)).toBeInTheDocument();
+    expect(screen.getByText(/typed, not verified by login/)).toBeInTheDocument();
+  });
+  it("approves a draft with a typed name, no login needed", async () => {
+    flow({
+      "GET /business-cases/c1/analysis": () => json(ANALYSIS()), "GET /business-cases/c1/reports": () => json({ items: [REPORT()] }),
+      "GET /business-cases/c1/review-status": () => json(REVIEW({ can_generate_report: true })), "GET /reports/r1": () => json(REPORT()),
+      "POST /business-cases/c1/approvals": () => json({ approval: { approver_name: "Fictional Approver" }, report_id: "r1", report_status: "final" }, 201),
+    }, confirmed, { counts: { inputs: 5, costs: 2, benefits: 1, assumptions: 0 } });
+    renderAt("/cases/c1/report");
+    const button = await screen.findByRole("button", { name: "Approve report" });
+    expect(button).toBeDisabled(); // a name is required
+    await userEvent.type(screen.getByLabelText(/Approver name/), "Fictional Approver");
+    await userEvent.click(button);
+    await waitFor(() => expect(calls("POST", "/business-cases/c1/approvals")).toHaveLength(1));
+    expect(bodyOf("POST", "/business-cases/c1/approvals")).toEqual({ report_id: "r1", approver_name: "Fictional Approver", comment: null });
+  });
+  it("shows the approver, labelled as not verified, on an approved report and hides the form", async () => {
+    const approval = { id: "a1", report_id: "r1", status: "approved", approver_name: "Fictional Approver", comment: null, decided_at: "2026-12-08T10:00:00Z", identity_verified: false, note: "Approver name entered by the user; not verified by login." };
+    flow({
+      "GET /business-cases/c1/analysis": () => json(ANALYSIS()), "GET /business-cases/c1/reports": () => json({ items: [REPORT({ status: "final" })] }),
+      "GET /business-cases/c1/review-status": () => json(REVIEW({ can_generate_report: true, can_deliver_to_client: true, approval })), "GET /reports/r1": () => json(REPORT({ status: "final" })),
+    }, confirmed, { counts: { inputs: 5, costs: 2, benefits: 1, assumptions: 0 } });
+    renderAt("/cases/c1/report");
+    expect(await screen.findByText(/Approved by Fictional Approver on/)).toBeInTheDocument();
+    expect(screen.getAllByText("APPROVED").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Approve report" })).not.toBeInTheDocument();
   });
   it("blocks generation until the financial results are current", async () => {
     flow({ "GET /business-cases/c1/analysis": () => json(ANALYSIS({ stale: true })), "GET /business-cases/c1/reports": () => json({ items: [] }) }, confirmed);
@@ -321,10 +346,10 @@ describe("Stage 5: business case report", () => {
     expect(await screen.findByText(/Recalculate the financial results/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate report" })).toBeDisabled();
   });
-  it("can show the unchanged review and sign-off status, which keeps approval blocked", async () => {
+  it("can show the review and sign-off status, which says the approver name is not verified", async () => {
     ready([REPORT()]);
     renderAt("/cases/c1/report");
     await userEvent.click(await screen.findByRole("button", { name: /Show review and sign-off status/ }));
-    expect(await screen.findByText("Approval is not available")).toBeInTheDocument();
+    expect(await screen.findByText("Approval uses a typed name (not verified)")).toBeInTheDocument();
   });
 });

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, requestFile, upload } from "./api";
 import type {
-  AgentName, AgentRun, ApplyAgentResult, Authority, LibraryInfo, LlmUsageResult, PipelineRun, ReferenceFilters, ReferenceRow, ReviewStatus, Risk, Scenario, SensitivityOut,
+  AgentName, AgentRun, Approval, ApplyAgentResult, Authority, LibraryInfo, LlmUsageResult, PipelineRun, ReferenceFilters, ReferenceRow, ReviewStatus, Risk, Scenario, SensitivityOut,
   AnalysisOut, ApplyResult, ImportItem, Integration, Poc4Document, Poc4Preview, PocImport, PocImportSummary, ReportFormat, ReportOut,
   Assumption, BenefitItem, BusinessCase, CaseDetail, CaseInput, CaseSummary, Collection, CostItem, ItemStatus, Page,
 } from "./types";
@@ -238,6 +238,14 @@ export function useRetryReport(caseId: string, reportId: string) {
 export function useFinalizeReport(caseId: string, reportId: string) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => api.post<ReportOut>(`/reports/${reportId}/finalize`), ...reportAction(qc, caseId, reportId) });
+}
+export function useApproveReport(caseId: string, reportId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { approverName: string; comment?: string }) =>
+      api.post<{ approval: Approval; report_id: string; report_status: string }>(`/business-cases/${caseId}/approvals`, { report_id: reportId, approver_name: v.approverName, comment: v.comment || null }),
+    ...reportAction(qc, caseId, reportId),
+  });
 }
 export function useDownloadReport(reportId: string) {
   return useMutation({

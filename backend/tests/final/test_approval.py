@@ -8,7 +8,7 @@ from docx import Document
 from openpyxl import load_workbook
 from pptx import Presentation
 
-from tests.agents.helpers import builder_out, url
+from tests.agents.helpers import accept_all, builder_out, url
 from tests.agents.test_agent_runs import analysed_case
 
 pytestmark = pytest.mark.db
@@ -16,6 +16,8 @@ pytestmark = pytest.mark.db
 
 def _draft(client, fake_llm):
     case, vol, analysis = analysed_case(client, fake_llm)
+    accept_all(client, case["id"], "assumptions")  # approval needs every AI proposal decided
+    assert client.post(url(case["id"], "/analysis"), json={}).status_code == 201  # accepting changed the case, so recalculate
     fake_llm.script("output_builder", builder_out)
     r = client.post(url(case["id"], "/reports"), json={"formats": ["md", "pptx", "xlsx", "docx"]})
     assert r.status_code == 202, r.text
@@ -39,7 +41,7 @@ def test_approving_makes_the_report_final_and_records_an_unverified_name(client,
     s = client.get(url(case["id"], "/review-status")).json()
     assert s["can_deliver_to_client"] is True and s["approval"]["approver_name"] == "Priya Sharma"
     assert {x["key"]: x for x in s["stages"]}["final_signoff"]["state"] == "done"
-    assert client.get(url(case["id"])).json()["status"] == "draft"  # the case stays editable
+    assert client.get(url(case["id"])).json()["status"] == "analysed"  # the case itself is not locked
     assert _approve(client, case, rep).status_code == 409  # already final
 
 
@@ -62,10 +64,18 @@ def test_exports_show_who_approved_and_say_the_name_is_not_verified(client, fake
     assert "APPROVED by Priya Sharma" in paras and "not verified" in paras and "DRAFT - for internal review" not in paras
 
 
-def test_a_report_cannot_be_approved_while_proposals_are_pending_or_after_the_case_changed(client, fake_llm):
+def test_a_report_cannot_be_approved_while_a_proposal_is_pending(client, fake_llm):
+    case, vol, analysis = analysed_case(client, fake_llm)
+    fake_llm.script("output_builder", builder_out)
+    rid = client.post(url(case["id"], "/reports"), json={"formats": ["md"]}).json()["id"]
+    r = _approve(client, case, {"id": rid})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "proposals_pending"
+
+
+def test_a_report_cannot_be_approved_after_the_case_changed(client, fake_llm):
     case, rep = _draft(client, fake_llm)
     cid = case["id"]
     c = client.get(url(cid)).json()
-    assert client.patch(url(cid), json={"description": "changed after the report", "expected_revision": c["revision"]}).status_code == 200
+    assert client.patch(url(cid), json={"title": "Renamed after the report", "expected_revision": c["revision"]}).status_code == 200
     r = _approve(client, case, rep)
     assert r.status_code == 409 and r.json()["detail"]["code"] in ("stale_report", "stale_analysis")

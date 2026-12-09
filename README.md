@@ -136,7 +136,7 @@ Base `/api`. Full contracts in `docs/api-design.md`.
 | Scenarios | `/business-cases/{id}/scenarios` |
 | Documents | `POST /business-cases/{id}/documents` (PDF/DOCX/TXT upload; extraction stored as proposed inputs) |
 | Approvals / Reports / History | `/approvals`, `/reports`, `/history`, `/versions` |
-Status: **implemented** (see the Stage notes below and `docs/exports.md`, `docs/reference-data.md`, `docs/approval-and-authorisation.md`). Added in the final stage: `/reference-data*`, `/calculators/llm-usage`, `/pipeline-runs/{id}/retry`, `/approvals/authority`, `/business-cases/{id}/review-status`, `POST /business-cases/{id}/approvals` (always 403), report formats `pptx` and `xlsx`.
+Status: **implemented** (see the Stage notes below and `docs/exports.md`, `docs/reference-data.md`, `docs/approval-and-authorisation.md`). Added in the final stage: `/reference-data*`, `/calculators/llm-usage`, `/pipeline-runs/{id}/retry`, `/approvals/authority`, `/business-cases/{id}/review-status`, `POST /business-cases/{id}/approvals` (interim sign-off with a typed, unverified approver name), report formats `pptx` and `xlsx`.
 
 UI simplification (2026-12-08): the frontend is now a five-stage workflow (upload, extract & review, AI analysis, financial analysis, report) with a five-entry sidebar; see [docs/poc6-ui-simplification.md](docs/poc6-ui-simplification.md).
 

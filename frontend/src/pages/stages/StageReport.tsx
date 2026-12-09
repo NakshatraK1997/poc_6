@@ -7,7 +7,7 @@ import { dateTime } from "../../lib/format";
 import { useAnalysis, useCreateReport, useReports, useReviewStatus } from "../../lib/queries";
 import type { CaseDetail } from "../../lib/types";
 
-/** Stage 5. Generates the report (always a DRAFT) and offers the PowerPoint and Excel downloads. Sign-off stays unavailable. */
+/** Stage 5. Generates the report (a DRAFT until approved), offers the Word, PowerPoint and Excel downloads, and the approval form (typed name, not verified). */
 export function StageReport({ c, readOnly }: { c: CaseDetail; readOnly: boolean }) {
   const list = useReports(c.id);
   const analysis = useAnalysis(c.id);
@@ -17,6 +17,7 @@ export function StageReport({ c, readOnly }: { c: CaseDetail; readOnly: boolean 
   const [showStatus, setShowStatus] = useState(false);
   const [narrative, setNarrative] = useState(true);
   const reports = list.data?.items ?? [];
+  const approved = !!review.data?.approval;
   useEffect(() => { if (!selected && reports.length) setSelected(reports[0].id); }, [reports.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const active = reports.some((r) => r.status === "queued" || r.status === "generating");
   const blocked = !analysis.data ? "Calculate the financial results first (step 4)."
@@ -28,9 +29,10 @@ export function StageReport({ c, readOnly }: { c: CaseDetail; readOnly: boolean 
   if (list.isError) return <ErrorState error={list.error} onRetry={() => list.refetch()} title="Could not load reports" />;
   return (
     <div className="space-y-6">
-      <Card title={<span className="inline-flex items-center gap-2">Business case report <Badge tone="amber">DRAFT</Badge></span>}>
+      <Card title={<span className="inline-flex items-center gap-2">Business case report {approved ? <Badge tone="green">APPROVED</Badge> : <Badge tone="amber">DRAFT</Badge>}</span>}>
         <p className="text-sm text-slate-600">The report brings together the executive summary, problem, proposed solution, costs, benefits, financial results, risks and assumptions. It uses only accepted items and the system-calculated results.</p>
-        <p className="mt-2 text-xs font-medium text-amber-700">Every report is a draft for internal review. Final approval and sign-off are not available in this version.</p>
+        <p className="mt-2 text-xs font-medium text-amber-700">{approved ? "The latest report is approved. The approver name was typed, not verified by login."
+          : "Every new report is a draft for internal review until someone approves it below. The approver name is typed, not verified by login."}</p>
         {blocked && <p role="status" className="mt-3 text-sm text-amber-700">{blocked}</p>}
         <div className="mt-3"><CheckboxField label="Include an AI-written narrative" checked={narrative} onChange={(e) => setNarrative(e.target.checked)}
           hint="The AI drafts the summary and recommendation text, and every figure in it comes from the calculated results. Untick it to get only the stored data and results, for example if the narrative step keeps failing." /></div>

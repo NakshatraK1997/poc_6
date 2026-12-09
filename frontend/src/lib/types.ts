@@ -169,7 +169,10 @@ export interface ReviewStatus {
   case_id: string; case_status: string; revision: number; authority: Authority;
   pending: { cost_items: number; benefit_items: number; assumptions: number; risks: number; scenarios: number };
   stages: ReviewStage[]; can_generate_report: boolean; can_deliver_to_client: boolean; delivery_notice: string;
+  approval: Approval | null;
 }
+/** An interim sign-off: the approver name is typed by the user and is never verified. */
+export interface Approval { id: string; report_id: string; status: string; approver_name: string; comment: string | null; decided_at: string; identity_verified: false; note: string }
 
 export const COST_LIBRARIES = ["dev_rate_card", "cloud_pricing", "llm_pricing", "support_maintenance"] as const;
 export const BENEFIT_LIBRARIES = ["productivity_benchmark", "time_saving", "error_reduction", "revenue_improvement"] as const;

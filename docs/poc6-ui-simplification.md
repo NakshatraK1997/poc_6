@@ -17,7 +17,7 @@ redirect to the stage that now holds the feature (for the case last opened). `/c
 | 2 Extract & review | `review` | Editable problem / process / challenges / solution / improvements / metrics; missing fields flagged; explicit Confirm |
 | 3 AI analysis | `analysis` | One "Run AI analysis" button (all five agents, Scoper checkpoint kept), progress, proposal accept / edit / reject for costs, benefits, assumptions, risks, scenarios; manual add/edit of items |
 | 4 Financial analysis | `financials` | Key figures and Conservative / Expected / Optimistic comparison, all from the backend engine |
-| 5 Business case report | `report` | Generate (always DRAFT), preview, PowerPoint and Excel download, optional review and sign-off status |
+| 5 Business case report | `report` | Generate (DRAFT until approved), preview, Word, PowerPoint and Excel download, approve with a typed name (not verified), optional review and sign-off status |
 
 ## Backend additions
 1. `POST /api/business-cases/{id}/documents` (multipart `file`; PDF, DOCX, TXT; 10 MB). Reads the text (pymupdf, python-docx), asks the LLM for
@@ -37,7 +37,7 @@ the API itself is protected only by the shared key).
 
 ## Safeguards kept
 AI proposes (all agent output is `proposed`), Python validates (engine and run-rate), humans decide (stage 2 confirm, stage 3 accept/reject).
-Finalise and approval are not offered; `POST .../approvals` is still always 403 and reports are labelled DRAFT.
+There is no Finalise button. A draft report can be approved with a typed approver name (interim model, see `docs/approval-and-authorisation.md`); the name is shown as not verified, and approved reports lose the DRAFT label.
 
 ## Tests
 Backend: `tests/agents/test_documents.py` (upload, extraction, supersede, failure modes, agent visibility, document-to-report end to end),

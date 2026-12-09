@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Download, FileText, RefreshCw } from "lucide-react";
 import { CaseGate } from "../components/CaseGate";
-import { Badge, Button, Card, CheckboxField, EmptyState, ErrorState, LoadingBlock, MutationError, PageHeader, Table, Td, Th } from "../components/ui";
+import { Badge, Button, Card, CheckboxField, EmptyState, ErrorState, LoadingBlock, MutationError, PageHeader, Table, TextArea, TextField, Td, Th } from "../components/ui";
 import { dateTime, label } from "../lib/format";
 import { WorkflowStepper } from "../components/WorkflowStepper";
-import { useAnalysis, useCreateReport, useDownloadReport, useFinalizeReport, useReport, useReports, useRetryReport, useReviewStatus } from "../lib/queries";
+import { useAnalysis, useApproveReport, useCreateReport, useDownloadReport, useFinalizeReport, useReport, useReports, useRetryReport, useReviewStatus } from "../lib/queries";
 import { REPORT_FORMATS, type CaseDetail, type ReportCell, type ReportFormat, type ReportOut, type ReportStatus } from "../lib/types";
 
 const tone: Record<ReportStatus, "slate" | "amber" | "green" | "red" | "blue" | "indigo"> = {
@@ -51,7 +51,7 @@ function ReportsBody({ c, readOnly }: { c: CaseDetail; readOnly: boolean }) {
               onChange={(e) => setFormats((s) => { const n = new Set(s); e.target.checked ? n.add(f) : n.delete(f); return n; })} />)}
           </div>
         </fieldset>
-        <p className="mt-2 text-xs font-medium text-amber-700">{DRAFT_LABEL}. Every export is a draft until a recorded sign-off exists, which this version cannot provide.</p>
+        <p className="mt-2 text-xs font-medium text-amber-700">{DRAFT_LABEL}. Every export is a draft until a report is approved.</p>
         {blocked && <p role="status" className="mt-3 text-sm text-amber-700">{blocked}</p>}
         <MutationError error={create.error} onReload={() => create.reset()} />
         <div className="mt-3"><Button loading={create.isPending} disabled={!!blocked || analysis.isLoading} onClick={() => create.mutate({ includeNarrative: narrative, formats: REPORT_FORMATS.filter((f) => formats.has(f)) }, { onSuccess: (r) => setSelected(r.id) })}><FileText className="h-4 w-4" />Generate report</Button></div>
@@ -86,6 +86,9 @@ export function ReportView({ caseId, reportId, caseStatus, simple }: { caseId: s
   const finalize = useFinalizeReport(caseId, reportId);
   const download = useDownloadReport(reportId);
   const review = useReviewStatus(caseId);
+  const approve = useApproveReport(caseId, reportId);
+  const [approver, setApprover] = useState("");
+  const [comment, setComment] = useState("");
   if (q.isLoading) return <LoadingBlock text="Loading report…" />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} title="Could not load the report" />;
   const r: ReportOut = q.data!;
@@ -98,7 +101,24 @@ export function ReportView({ caseId, reportId, caseStatus, simple }: { caseId: s
           {r.formats_generated.filter((f) => !simple || f === "pptx" || f === "xlsx" || f === "docx").map((f) => <Button key={f} variant="secondary" loading={download.isPending && download.variables === f} onClick={() => download.mutate(f as ReportFormat)}><Download className="h-4 w-4" />Download {FORMAT_LABEL[f] ?? f.toUpperCase()}</Button>)}
           {!simple && r.status === "draft" && <Button disabled={!canFinalize} loading={finalize.isPending} onClick={() => finalize.mutate()}>Finalise</Button>}
         </div>)}>
-      {ready && review.data?.can_deliver_to_client !== true && (
+      {r.status === "final" && review.data?.approval && (
+        <p role="status" className="mb-3 rounded bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+          Approved by {review.data.approval.approver_name} on {dateTime(review.data.approval.decided_at)}. {review.data.approval.note}
+          {review.data.approval.comment ? ` Comment: ${review.data.approval.comment}` : ""}</p>
+      )}
+      {r.status === "draft" && simple && !r.case_changed && (
+        <form aria-label="Approve report" className="mb-4 space-y-3 rounded-lg border border-slate-200 p-4"
+          onSubmit={(e) => { e.preventDefault(); approve.mutate({ approverName: approver.trim(), comment: comment.trim() }); }}>
+          <p className="text-sm font-medium text-slate-900">Approve this report</p>
+          <p className="text-xs text-slate-600">Type the name of the person approving. No login is needed, so the name is recorded as typed and is shown as not verified on the report and in every download. Approving removes the DRAFT label.</p>
+          <TextField label="Approver name" required maxLength={120} value={approver} onChange={(e) => setApprover(e.target.value)} />
+          <TextArea label="Comment (optional)" maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <MutationError error={approve.error} onReload={() => approve.reset()} />
+          <Button type="submit" loading={approve.isPending} disabled={!approver.trim() || review.data?.can_generate_report === false}>Approve report</Button>
+          {review.data?.can_generate_report === false && <p className="text-xs text-amber-700">Decide the pending AI proposals (step 3) before approving.</p>}
+        </form>
+      )}
+      {ready && r.status !== "final" && review.data?.can_deliver_to_client !== true && (
         <p role="note" className="mb-3 rounded bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">{DRAFT_LABEL}.{review.data?.delivery_notice ? ` ${review.data.delivery_notice}` : ""}</p>
       )}
       <MutationError error={download.error} />

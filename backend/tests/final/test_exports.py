@@ -69,7 +69,7 @@ def test_word_export_is_a_draft_docx_with_the_report_sections(client, fake_llm):
     text = " ".join(p.text for p in doc.paragraphs)
     assert "DRAFT" in text and "Not approved for client delivery" in text
     assert doc.tables, "report tables are exported"
-    assert "Review status" in text and "Approval is not available" in text
+    assert "Review status" in text and "Sign-off" in text and "not verified" in text
 
 
 def test_default_formats_do_not_include_office_files_and_ungenerated_format_is_refused(client, fake_llm):

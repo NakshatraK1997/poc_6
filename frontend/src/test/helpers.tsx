@@ -62,15 +62,15 @@ export const CASE = (over: Record<string, unknown> = {}) => ({
 });
 export const REVIEW = (over: Record<string, unknown> = {}) => ({
   case_id: "c1", case_status: "modelled", revision: 5,
-  authority: { authentication: "shared_api_key", individual_identity_verified: false, approval_enabled: false, reason: "Fictional reason: one shared key identifies nobody.", required_to_enable: ["Individual authentication for every user"] },
+  authority: { authentication: "shared_api_key", individual_identity_verified: false, approval_enabled: true, reason: "Fictional reason: the approver name is typed, not verified.", required_to_enable: ["Individual authentication for every user"] },
   pending: { cost_items: 0, benefit_items: 0, assumptions: 0, risks: 0, scenarios: 0 },
   stages: [
     { key: "scope_review", label: "Scope confirmed", owner_role: "Consultant", state: "done", detail: "Scope summary is recorded." },
     { key: "item_review", label: "Proposals reviewed", owner_role: "Consultant", state: "pending", detail: "No items accepted yet." },
-    { key: "baseline_validation", label: "Baseline validated by client finance", owner_role: "Client finance", state: "blocked", detail: "Cannot be recorded: no verified client identity." },
-    { key: "final_signoff", label: "Final sign-off before client delivery", owner_role: "Approver", state: "blocked", detail: "Fictional reason: one shared key identifies nobody." },
+    { key: "baseline_validation", label: "Baseline validated by client finance", owner_role: "Client finance", state: "info", detail: "Not recorded in this tool." },
+    { key: "final_signoff", label: "Final sign-off before client delivery", owner_role: "Approver", state: "pending", detail: "Approve a draft report to sign it off." },
   ],
-  can_generate_report: false, can_deliver_to_client: false, delivery_notice: "Exports are drafts for internal review.", ...over,
+  can_generate_report: false, can_deliver_to_client: false, approval: null, delivery_notice: "Exports are drafts for internal review.", ...over,
 });
 /** Routes every read the workflow stepper makes, so page tests only add what they care about. */
 export const baseRoutes = (over: { case?: Record<string, unknown>; review?: Record<string, unknown> } = {}): Record<string, Handler> => ({
